@@ -84,6 +84,8 @@ F=$(secsed discover "UI 컴포넌트" 's/^- mode: map$/- mode: discover/; /^- ma
 expect_exit "UI 컴포넌트.mode discover 거부" 1 env IMPL_PROFILE="$F" $P check
 F=$(variant no-asset-target <<< '/^- asset_target:/d')
 expect_exit "asset_export 있는데 asset_target 없음" 1 env IMPL_PROFILE="$F" $P check
+F=$(variant asset-rule-missing <<< 's#^- asset_target: .*#&\n- asset_rule: .claude/impl-chain/adapters/none.md#')
+expect_exit "asset_rule이 가리키는 파일 없음" 1 env IMPL_PROFILE="$F" $P check
 F=$(variant no-mock <<< 's/^- mock_skill: .*/- mock_skill: nope-mock/')
 expect_exit "adb-mock인데 mock 스킬 없음" 1 env IMPL_PROFILE="$F" $P check
 F=$(variant bad-remote <<< 's/^- commit_format: .*/&\n- remote: no such/')
@@ -100,6 +102,10 @@ F=$(variant all-none <<< 's/^- mode: proto-repo$/- mode: none/; /^- repo: /d; /^
 expect_exit "모드 전부 none/hardcode + 조건부 키 없음" 0 env IMPL_PROFILE="$F" $P check
 F=$(variant no-asset <<< '/^- asset_export:/d; /^- asset_target:/d')
 expect_exit "asset 키 둘 다 없음 (선택 키)" 0 env IMPL_PROFILE="$F" $P check
+echo "# 에셋 규칙" > .claude/impl-chain/adapters/asset-rules.md
+F=$(variant asset-rule <<< 's#^- asset_target: .*#&\n- asset_rule: .claude/impl-chain/adapters/asset-rules.md#')
+expect_exit "asset_rule 문서 있음 (선택 키)" 0 env IMPL_PROFILE="$F" $P check
+rm .claude/impl-chain/adapters/asset-rules.md
 F=$(variant adb-only <<< 's/^- mode: adb-mock$/- mode: adb/; /^- mock_skill: /d')
 expect_exit "화면 확인 adb (mock 없이)" 0 env IMPL_PROFILE="$F" $P check
 F=$(variant device-mock <<< 's/^- mode: adb-mock$/- mode: device-mock/')

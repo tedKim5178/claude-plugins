@@ -40,7 +40,7 @@ exit 0이면 통과. 아니면 stderr의 문제 목록을 그대로 보여주고
 
 값 읽기도 같은 스크립트로 한다: `${CLAUDE_PLUGIN_ROOT}/scripts/impl-profile.sh get 빌드.compile` (없으면 exit 2).
 
-선택 키(필수 열이 빈 키)가 없으면 그 키를 쓰는 조사·확인만 생략한다 (예: `navigation`·`variants` 없음 → 그 항목 조사 생략, `asset_lookup` 없음 → 아이콘 칸에 `프로젝트 존재 미확인`만 적고 질문하지 않음, `asset_export` 없음 → 없는 에셋은 자동 export하지 않고 질문, `string_table_hint` 없음 → 기획서·댓글 원문 문구를 그대로 씀).
+선택 키(필수 열이 빈 키)가 없으면 그 키를 쓰는 조사·확인만 생략한다 (예: `navigation`·`variants` 없음 → 그 항목 조사 생략, `asset_lookup` 없음 → 아이콘 칸에 `프로젝트 존재 미확인`만 적고 질문하지 않음, `asset_export` 없음 → 없는 에셋은 자동 export하지 않고 질문, `asset_rule` 없음 → 에셋은 figma-ui-spec 기본 판정 표로, `string_table_hint` 없음 → 기획서·댓글 원문 문구를 그대로 씀).
 
 **필수 키가 빠진 것을 `none`이나 그럴듯한 값으로 간주하지 않는다.** (토큰이 있는 레포가 원시 값으로 구현되는 사고를 막는다.)
 
@@ -82,6 +82,7 @@ exit 0이면 통과. 아니면 stderr의 문제 목록을 그대로 보여주고
 | | `asset_lookup` | | 아이콘·이미지가 프로젝트에 있는지 찾는 명령 (`{name}`) |
 | | `asset_export` | | Figma에서 받은 SVG를 프로젝트 형식으로 바꾸는 명령 (`{svg}`, `{out}`). 없으면 없는 에셋은 질문 |
 | | `asset_target` | asset_export가 있으면 | 변환 결과를 둘 레포 상대 경로 템플릿 (`{name}`) |
+| | `asset_rule` | | 에셋 규칙 문서 (레포 루트 기준 경로). 레포가 아이콘·이미지를 다루는 방식이 기본 판정(화면에 놓인 에셋을 그대로 받고, 크기·비율이 같을 때만 재사용)과 다를 때만 둔다. 있으면 figma-ui-spec이 기본 판정 표 대신 이 문서로 판정한다 |
 | 문구 | `mode` | ✅ | `rule` \| `hardcode` |
 | | `rule` | mode=rule | 문구 규칙 문서 (어디에, 어떤 키로, 리뷰 시 무엇을 검사하는지) |
 | 화면 확인 | `mode` | ✅ | `device-mock`(기기 + 서버 응답 mock 스킬) \| `device`(기기만 — 서버 상태가 필요한 케이스는 수동 확인) \| `none`. `adb-mock`·`adb`는 `device-mock`·`device`와 같은 뜻으로 받는다 |
@@ -103,6 +104,8 @@ exit 0이면 통과. 아니면 stderr의 문제 목록을 그대로 보여주고
 | | `none` | 원시 값 (hex·sp·weight) | 값 그대로 | 값 일치 |
 | UI 컴포넌트 | `map` | 대응표 → 없으면 코드베이스 탐색 → 판정 규칙(후보 0개·확실한 1개는 자동, 그 외 질문). 확정분은 start-work Step 2-1이 대응표에 누적 | 그 컴포넌트 | 일치 |
 | | `none` | 플랫폼 기본 요소로 구조 | 기본 요소 | 구조·값 일치 |
+| 에셋 | `asset_rule` 없음 | 기본 판정 표 (같은 크기·비율이면 재사용, 없으면 화면의 에셋을 export, 애매하면 질문) | ui-spec 아이콘 칸대로 | — |
+| | `asset_rule` 있음 | 규칙 문서의 "식별"·"조회"·"원본"으로 판정. 질문 key·`apply asset` 형식은 기본과 같다 | 규칙 문서의 "사용" | impl-reviewer: 규칙 문서의 "확인" |
 | 문구 | `rule` | 규칙 문서대로 키 | 규칙 문서대로 | impl-reviewer: 규칙 문서의 "확인" / spec-conformance: 값 일치 |
 | | `hardcode` | 원문 문구 | 문자열 그대로 | 값 일치만 |
 | 화면 확인 | `device-mock` | — | — | start-work Step 8 visual-verifier 실행 (mock으로 케이스별 서버 응답) |
@@ -167,7 +170,7 @@ visual-verifier는 기기를 이 어댑터로만 다룬다. 경로는 `impl-prof
 - iOS에서 실기기를 먼저 쓰고 싶으면 `builtin:ios-real-device, builtin:ios-device`로 적는다. 레포에 어댑터를 새로 만들 필요는 없다 — Mac에 도구(실기기: libimobiledevice + WebDriverAgent 서명, 시뮬레이터: Xcode + AXe)만 있으면 된다. 실기기 쪽이 준비 안 됐으면 자동으로 시뮬레이터로 넘어간다.
 - **어댑터는 검사를 통과한 것만 프로필에 적는다** (목록이면 어댑터마다): `device-adapter-check.sh [--out <dir>] [<어댑터 경로>]`가 실제 기기로 위 호출을 한 바퀴 돌린다 (exit 0 계약 통과 / 1 계약 위반 / 2 도구·기기가 없어 검사 못 함). `/impl-setup` Step 4-1이 공용 어댑터를 고르거나 레포 전용 어댑터를 `.claude/impl-chain/adapters/`에 만든 뒤 이 검사를 돌린다. 어댑터를 손으로 고쳤을 때도 돌린다.
 
-### 문서형 어댑터 (`UI 컴포넌트.map`, `디자인 토큰.map`, `문구.rule`)
+### 문서형 어댑터 (`UI 컴포넌트.map`, `디자인 토큰.map`, `문구.rule`, `UI 컴포넌트.asset_rule`)
 
 - `map`: 표 `| Figma 컴포넌트 (data-name) | 프로젝트 | 비고 | 근거 |` (행이 없는 빈 표도 유효). 표에 없으면 figma-ui-spec 판정 규칙으로 자동 결정 또는 질문하고,
   확정분은 start-work Step 2-1이 `apply-ui-decisions.py`로 행을 추가한다. 기본 요소로 구현하기로 한 것도 `없음 — 기본 요소` 행으로 남기고, 비고의 `사용 이슈:`에 이슈가 쌓인다(3개 이상이면 공용화 후보).
@@ -176,3 +179,10 @@ visual-verifier는 기기를 이 어댑터로만 다룬다. 경로는 `impl-prof
   표에 없으면 figma-ui-spec 판정 규칙으로 자동 결정 또는 질문하고, 확정분은 start-work Step 2-1이 `apply-ui-decisions.py`(`token_row`)로 행을 추가한다.
   토큰 없이 원시 값으로 구현하기로 한 것도 `없음 — 원시 값` 행으로 남긴다 (같은 질문 반복 방지).
 - `rule`: 반드시 세 절을 둔다 — **규칙**(새 문구를 어디에 어떤 키로), **금지**, **확인**(리뷰어가 실행할 명령과 위반 등급).
+- `asset_rule`: 반드시 다섯 절을 둔다. 체인은 이 문서의 내용을 모른다 — 절 이름과 아래 출력만 믿는다.
+  - **식별**: 화면의 아이콘·이미지 하나를 무엇으로 식별하는가 → 에셋 이름 `{name}` (예: 레이어 이름 / 메인 컴포넌트 이름)
+  - **조회**: 프로젝트에 이미 있는지 찾는 방법과, 무엇이 같으면 재사용인가 (예: 이름만 같으면 / 크기까지 같아야)
+  - **원본**: 프로젝트에 없을 때 SVG를 어디서 어떻게 받는가 (예: 화면의 인스턴스 / 라이브러리 파일의 메인 컴포넌트). 받은 뒤 변환은 프로필 `asset_export`·`asset_target`을 그대로 쓴다
+  - **사용**: 코드에서 쓰는 형태와 ui-spec 요소 표에 적을 것 (예: 크기·색을 사용처에서 지정하면 크기와 색 토큰을 따로 적는다), 예외 에셋(고유색 로고 등)
+  - **확인**: 리뷰어가 실행할 명령과 위반 등급
+  문서가 답하지 못하는 경우(식별 실패, 원본을 못 찾음, 변환 실패)는 figma-ui-spec이 `asset:{name}` 질문으로 돌린다. 문서가 Figma 스크립트 실행(`use_figma`)을 요구하면 **읽기 전용**(노드 조회·`exportAsync`)만 적는다 — Figma 파일을 바꾸는 절차는 계약 위반이다.

@@ -31,7 +31,7 @@ nodeId는 `index.md` 화면 표에서 screen_id로 찾는다. 하나라도 없�
 
 1. 공식 가이드를 읽는다: `ReadMcpResourceTool(server="plugin:figma:figma", uri="skill://figma/figma-design-to-code/SKILL.md")`.
    `get_design_context` 호출 시 `skillNames: "resource:figma-design-to-code"`, 그리고 프로필 `UI 컴포넌트.figma_client`의 `clientFrameworks`·`clientLanguages`.
-2. 프로필 `UI 컴포넌트.mode`가 `map`이면 컴포넌트 대응표(`UI 컴포넌트.map`)를, `디자인 토큰.mode`가 `map`이면 토큰 대응표(`디자인 토큰.map`)를, 프로필 `문구.mode`가 `rule`이면 규칙 문서(`문구.rule`)를 읽는다.
+2. 프로필 `UI 컴포넌트.mode`가 `map`이면 컴포넌트 대응표(`UI 컴포넌트.map`)를, `디자인 토큰.mode`가 `map`이면 토큰 대응표(`디자인 토큰.map`)를, 프로필 `문구.mode`가 `rule`이면 규칙 문서(`문구.rule`)를, 프로필에 `UI 컴포넌트.asset_rule`이 있으면 에셋 규칙 문서를 읽는다.
 3. Figma 도구 호출이 인증·권한으로 실패하면 즉시 종료하고 `BLOCKED: {figma-auth|figma-permission|figma-mcp-missing} — {해결 방법}`을 반환한다 (figma-collector와 같은 문구).
 
 ## 1. 화면별 데이터
@@ -149,6 +149,15 @@ git grep -n -i "{data-name의 핵심 단어}" -- {프로필 코드.source_glob} 
 `UI 컴포넌트.mode=none`: 탐색·질문 없이 플랫폼 기본 요소. `map_row` 없음.
 
 ### 에셋 (아이콘·이미지)
+
+**프로필에 `UI 컴포넌트.asset_rule`이 있으면 아래 기본 판정 표와 `{name}` 규칙 대신 그 문서로 판정한다** (없으면 이 문단을 건너뛰고 기본 판정 표로):
+- `{name}`은 문서의 "식별"로 정한다. 재사용 여부는 문서의 "조회"로 정한다 — 문서가 재사용이라고 한 경우에는 크기·색이 달라도 질문하지 않는다.
+- 프로젝트에 없으면 문서의 "원본"대로 SVG를 받아 `figma_dir/assets/{name}.svg`에 저장하고, 아래 시험 변환 2·3단계와 `apply asset` 형식을 그대로 쓴다.
+- 요소 표의 아이콘/에셋·크기·색상 칸은 문서의 "사용"이 정한 대로 적는다.
+- 문서대로 했는데 식별이 안 되거나, 원본을 못 찾거나, 변환이 실패하면 **질문** `asset:{name}` — 시도한 것과 실패 사유. 문서에 없는 경우를 추측으로 메우지 않는다.
+- 문서가 `use_figma`를 쓰라고 하면 문서에 적힌 **읽기 전용** 스크립트(노드 조회·`exportAsync`)만 실행한다. 호출 전에 `ReadMcpResourceTool(server="plugin:figma:figma", uri="skill://figma/figma-use/SKILL.md")`를 읽고 `skillNames: "resource:figma-use"`를 넘긴다. 노드를 만들거나 고치는 코드는 문서에 있어도 실행하지 않고 질문으로 돌린다.
+
+기본 판정 표 (`asset_rule` 없음):
 
 | 상황 | 처리 |
 |------|------|
@@ -273,6 +282,6 @@ apply 형식(map_row add·append_issue·replace, token_row add·replace, asset)�
 
 ## 제약
 
-- 레포 파일 수정 금지 (`figma_dir` 밖에 쓰지 않는다 — result.json도 `figma_dir/ui-spec/` 안), Figma 쓰기 도구 호출 금지
+- 레포 파일 수정 금지 (`figma_dir` 밖에 쓰지 않는다 — result.json도 `figma_dir/ui-spec/` 안), Figma 쓰기 도구 호출 금지 (예외: 에셋 규칙 문서가 정한 읽기 전용 `use_figma` 스크립트 — Figma 파일은 어떤 경우에도 바꾸지 않는다)
 - 판정 규칙 밖에서 추측하지 않는다 — 확실하지 않으면 질문
 - `get_design_context` 원문은 `context/`에만 저장하고 반환하지 않는다

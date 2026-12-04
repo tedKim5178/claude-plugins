@@ -1,6 +1,6 @@
 {
   "name": "impl-chain",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "기획 이슈에서 분석 → 구현 → 커밋까지 이어지는 Claude Code 작업 체인. GitHub·GitLab + Android(Kotlin)·iOS 프로젝트용.",
   "author": { "name": "tedKim5178" },
   "repository": "https://github.com/tedKim5178/claude-plugins",

@@ -40,6 +40,7 @@ description: impl-setup이 스폰하는 읽기 전용 레포 분석 에이전트
    이름 유사도만으로는 시드하지 않는다.
 5. **컴포넌트**: 공용 컴포넌트 모듈이 있으면 `map` + 컴포넌트 목록(path). 대응표 초기 행은 Figma data-name과의 대응 근거(코드·주석·Preview에 남은 Figma 이름, Code Connect)가 있는 것만 — 없으면 **빈 표**를 제안한다 (체인이 쓰면서 쌓는다). 공용 컴포넌트가 없으면 `none`.
 6. **에셋**: 기존 에셋 형식(Android `res/drawable*`의 벡터 xml·png, iOS xcassets의 pdf·svg, 웹 svg)과 위치를 보고 `asset_export`(SVG → 그 형식 변환 명령, `{svg}`·`{out}`)와 `asset_target`(`{name}` 경로 템플릿)을 제안한다. 변환 도구는 버전을 고정한 명령으로.
+   **에셋 사용 관례**도 관찰해 보고한다 (값을 정하지 않는다 — 정책 질문): 같은 아이콘의 크기·색 변형 파일(`_24`·`_gray` 등)이 얼마나 있는지, 사용처에서 크기·색(tint)을 지정하는 비율, 단색 에셋의 비율. `asset_rule` 문서가 필요한지는 사용자가 정한다.
 
 ## 조사 항목 (spec_file의 키 전부 + 아래)
 

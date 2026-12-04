@@ -184,6 +184,8 @@ cmd_check() {
   need  "UI 컴포넌트.figma_client"
   # 에셋 자동 export는 선택. 쓰면 결과를 둘 경로 템플릿도 있어야 한다
   pget "UI 컴포넌트.asset_export" > /dev/null 2>&1 && need "UI 컴포넌트.asset_target"
+  # 에셋 규칙 문서는 선택. 쓰면 그 파일이 있어야 한다
+  pget "UI 컴포넌트.asset_rule" > /dev/null 2>&1 && needfile "UI 컴포넌트.asset_rule"
   oneof "문구.mode" rule hardcode
   oneof "화면 확인.mode" device-mock device adb-mock adb none   # adb-mock·adb = device-mock·device와 같은 뜻 (Android 전용이던 때의 이름)
   # 선택 키: 작업 중 추가한 테스트 코드를 커밋에 남길지 (없으면 discard)
